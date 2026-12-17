@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>FTU 继电保护状态序列测试系统V1.0</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Microsoft YaHei","Consolas",monospace; background: #1a2332; color: #d0d8e8; font-size: 13px; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+#titlebar { background: linear-gradient(180deg,#2c3e50,#1e2c3a); padding: 6px 16px; border-bottom: 2px solid #00e676; display: flex; justify-content: space-between; align-items: center; }
+#titlebar h1 { font-size: 16px; color: #00e676; letter-spacing: 2px; }
+#titlebar .conn-info { font-size: 12px; color: #7f8c9b; }
+#titlebar .conn-info span.ok { color: #00e676; }
+#toolbar { background: #243447; padding: 6px 12px; display: flex; gap: 8px; border-bottom: 1px solid #34495e; }
+#toolbar button { background: #34495e; color: #d0d8e8; border: 1px solid #4a6178; padding: 5px 16px; cursor: pointer; border-radius: 3px; font-size: 12px; }
+#toolbar button:hover { background: #4a6178; border-color: #00e676; }
+#main { flex: 1; display: flex; overflow: hidden; }
+#left-panel { width: 35%; display: flex; flex-direction: column; border-right: 2px solid #34495e; background: #1e2c3a; }
+.panel-title { background: #2c3e50; padding: 6px 10px; font-weight: bold; color: #00e676; border-bottom: 1px solid #34495e; }
+#state-table-wrap { flex: 1; overflow: auto; }
+#state-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+#state-table th { background: #2c3e50; color: #8fa4bd; padding: 5px 4px; border: 1px solid #34495e; position: sticky; top: 0; }
+#state-table td { padding: 4px; border: 1px solid #2c3e50; text-align: center; cursor: pointer; }
+#state-table tr:hover td { background: #2c4a6e; }
+#state-table tr.active td { background: #00c853 !important; color: #000; font-weight: bold; }
+#state-table tr.selected td { background: #345680; }
+#left-btns { padding: 6px; display: flex; gap: 4px; flex-wrap: wrap; background: #243447; border-top: 1px solid #34495e; }
+#left-btns button { background: #34495e; color: #d0d8e8; border: 1px solid #4a6178; padding: 4px 10px; cursor: pointer; font-size: 11px; border-radius: 2px; }
+#left-btns button:hover { background: #4a6178; }
+#right-panel { width: 65%; display: flex; flex-direction: column; background: #1a2332; }
+#tabs { display: flex; background: #243447; border-bottom: 1px solid #34495e; }
+#tabs .tab { padding: 8px 20px; cursor: pointer; color: #8fa4bd; border-right: 1px solid #34495e; }
+#tabs .tab.active { background: #1a2332; color: #00e676; border-bottom: 2px solid #00e676; }
+.tab-content { display: none; flex: 1; overflow: auto; padding: 10px; }
+.tab-content.active { display: block; }
+#analog-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+#analog-table th { background: #2c3e50; color: #00e676; padding: 6px; border: 1px solid #34495e; text-align: center; }
+#analog-table td { padding: 5px; border: 1px solid #2c3e50; text-align: center; }
+#analog-table td.label { background: #243447; color: #8fa4bd; font-weight: bold; width: 80px; }
+#analog-table input { width: 90px; background: #1a2332; border: 1px solid #34495e; color: #00e676; padding: 4px 6px; font-size: 13px; text-align: right; }
+#analog-table input:focus { border-color: #00e676; outline: none; }
+.state-info-box { background: #243447; border: 1px solid #34495e; border-radius: 4px; padding: 10px; margin-bottom: 10px; }
+.state-info-box .row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.state-info-box label { color: #8fa4bd; width: 90px; }
+.state-info-box input[type=text], .state-info-box input[type=number] { background: #1a2332; border: 1px solid #34495e; color: #00e676; padding: 4px 8px; width: 140px; }
+.state-info-box .trigger-opts { display: flex; gap: 15px; }
+#btn-next-manual { background: #ffa000; color: #000; border: none; padding: 5px 16px; cursor: pointer; font-weight: bold; border-radius: 3px; display: none; }
+.seq-info { background: #243447; padding: 12px; border-radius: 4px; margin-bottom: 10px; }
+.seq-info .row { display: flex; justify-content: space-between; margin: 6px 0; }
+.seq-info label { color: #8fa4bd; }
+.seq-info input, .seq-info select { background: #1a2332; border: 1px solid #34495e; color: #00e676; padding: 4px 8px; }
+#settings-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+#settings-table th { background: #2c3e50; color: #8fa4bd; padding: 5px; border: 1px solid #34495e; }
+#settings-table td { padding: 4px 5px; border: 1px solid #2c3e50; }
+#settings-table input[type=number] { width: 80px; background: #1a2332; border: 1px solid #34495e; color: #00e676; padding: 2px 5px; text-align: right; }
+#settings-table input[type=checkbox] { transform: scale(1.2); }
+#bottom-bar { background: #243447; border-top: 2px solid #00e676; padding: 8px 12px; display: flex; gap: 16px; align-items: stretch; }
+#ctrl-buttons { display: flex; gap: 8px; align-items: center; }
+#ctrl-buttons button { padding: 10px 22px; font-size: 14px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; min-width: 90px; }
+#btn-start { background: #00c853; color: #000; }
+#btn-stop { background: #d50000; color: #fff; }
+#btn-reset { background: #455a64; color: #fff; }
+#ctrl-buttons button:hover { opacity: 0.85; }
+#realtime-panel { flex: 1; display: flex; gap: 16px; background: #1a2332; border-radius: 4px; padding: 6px 12px; align-items: center; }
+.rt-block { text-align: center; }
+.rt-block .rt-label { font-size: 10px; color: #8fa4bd; }
+.rt-block .rt-value { font-size: 16px; color: #00e676; font-family: Consolas; font-weight: bold; }
+#yx-status { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.yx-chip { padding: 2px 6px; border-radius: 3px; font-size: 10px; background: #2c3e50; color: #556; border: 1px solid #34495e; }
+.yx-chip.on { background: #d50000; color: #fff; border-color: #ff5252; }
+</style>
+</head>
+<body>
+<div id="titlebar">
+  <h1>FTU 继电保护状态序列测试系统V1.0（版权所有：沈哲民）</h1>
+  <div class="conn-info">IEC104: <span class="ok">0.0.0.0:2404</span> | Web: <span class="ok">:8080</span> | 状态: <span id="run-state" class="ok">就绪</span></div>
+</div>
+<div id="toolbar">
+  <button onclick="newSequence()">新建序列</button>
+  <button onclick="loadTemplate()">打开模板</button>
+  <button onclick="saveConfig()">保存配置</button>
+</div>
+<div id="main">
+  <div id="left-panel">
+    <div class="panel-title">状态序列列表</div>
+    <div id="state-table-wrap">
+      <table id="state-table">
+        <thead><tr><th>序号</th><th>状态名称</th><th>持续(ms)</th><th>触发</th><th>类型</th></tr></thead>
+        <tbody id="state-tbody"></tbody>
+      </table>
+    </div>
+    <div id="left-btns">
+      <button onclick="addRow()">+ 新增行</button>
+      <button onclick="delRow()">- 删除行</button>
+      <button onclick="moveUp()">↑ 上移</button>
+      <button onclick="moveDown()">↓ 下移</button>
+    </div>
+  </div>
+  <div id="right-panel">
+    <div id="tabs">
+      <div class="tab active" data-tab="analog">模拟量参数</div>
+      <div class="tab" data-tab="seq">时序控制</div>
+      <div class="tab" data-tab="settings">保护定值</div>
+      <div class="tab" data-tab="runtime">运行参数</div>
+    </div>
+    <div id="tab-actions" style="padding:6px 10px;background:#16213e;border-bottom:1px solid #333;">
+      <button id="btn-apply-settings" onclick="applySettings()" style="display:none;padding:6px 16px;background:#00c853;color:#000;border:none;border-radius:3px;cursor:pointer;font-weight:bold;">下装定值到 FTU</button>
+      <button id="btn-load-settings" onclick="loadSettings()" style="display:none;padding:6px 16px;background:#3498db;color:#fff;border:none;border-radius:3px;cursor:pointer;font-weight:bold;margin-left:8px;">读取定值</button>
+      <button id="btn-apply-rt" onclick="applyRuntimeAll()" style="display:none;padding:6px 16px;background:#00c853;color:#000;border:none;border-radius:3px;cursor:pointer;font-weight:bold;">下装运行参数到FTU</button>
+      <button id="btn-load-rt" onclick="loadRuntime()" style="display:none;padding:6px 16px;background:#3498db;color:#fff;border:none;border-radius:3px;cursor:pointer;font-weight:bold;margin-left:8px;">读取运行参数</button>
+    </div>
+    <div class="tab-content active" id="tab-analog">
+      <table id="analog-table">
+        <thead><tr><th></th><th>幅值 (V/A)</th><th>相位 (°)</th><th>频率 (Hz)</th></tr></thead>
+        <tbody>
+          <tr><td class="label">Ua</td><td><input id="ua" type="number" step="0.1"></td><td><input id="ua_ph" type="number" step="1" value="0"></td><td><input id="ua_f" type="number" step="0.1" value="50"></td></tr>
+          <tr><td class="label">Ub</td><td><input id="ub" type="number" step="0.1"></td><td><input id="ub_ph" type="number" step="1" value="-120"></td><td><input id="ub_f" type="number" step="0.1" value="50"></td></tr>
+          <tr><td class="label">Uc</td><td><input id="uc" type="number" step="0.1"></td><td><input id="uc_ph" type="number" step="1" value="120"></td><td><input id="uc_f" type="number" step="0.1" value="50"></td></tr>
+          <tr><td class="label">Ia</td><td><input id="ia" type="number" step="0.1"></td><td><input id="ia_ph" type="number" step="1" value="0"></td><td><input id="ia_f" type="number" step="0.1" value="50"></td></tr>
+          <tr><td class="label">Ib</td><td><input id="ib" type="number" step="0.1"></td><td><input id="ib_ph" type="number" step="1" value="-120"></td><td><input id="ib_f" type="number" step="0.1" value="50"></td></tr>
+          <tr><td class="label">Ic</td><td><input id="ic" type="number" step="0.1"></td><td><input id="ic_ph" type="number" step="1" value="120"></td><td><input id="ic_f" type="number" step="0.1" value="50"></td></tr>
+          <tr><td class="label">3U0</td><td><input id="u0" type="number" step="0.1"></td><td><input id="u0_ph" type="number" step="1" value="0"></td><td><input id="u0_f" type="number" step="0.1" value="50"></td></tr>
+          <tr><td class="label">3I0</td><td><input id="i0" type="number" step="0.1"></td><td><input id="i0_ph" type="number" step="1" value="0"></td><td><input id="i0_f" type="number" step="0.1" value="50"></td></tr>
+        </tbody>
+      </table>
+      <div class="state-info-box">
+        <div class="row"><label>状态名称</label><input id="state-name" type="text" value="正常运行"></div>
+        <div class="row"><label>状态切换条件</label>
+          <div class="trigger-opts">
+            <label><input type="radio" name="trig" value="time" checked onchange="onTriggerChange()"> 时间触发</label>
+            <label><input type="radio" name="trig" value="manual" onchange="onTriggerChange()"> 手动触发</label>
+            <label><input type="radio" name="trig" value="flip" onchange="onTriggerChange()"> 翻转触发</label>
+          </div>
+        </div>
+        <div class="row" id="dur-row"><label>持续时间(ms)</label><input id="state-dur" type="number" value="3000" step="100"></div>
+        <div class="row"><label></label><button id="btn-next-manual" onclick="stepSeq()">下一序列</button></div>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-seq">
+      <div class="seq-info">
+        <div class="row"><label>序列总时长</label><span id="total-duration" style="color:#00e676;">0 ms</span></div>
+        <div class="row"><label>循环次数</label><input id="loop-count" type="number" value="1" min="1"></div>
+        <div class="row"><label>起始状态</label><select id="start-index"><option value="0">第1个状态</option></select></div>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-settings">
+      <table id="settings-table">
+        <thead><tr><th>定值名称</th><th>投退/值</th><th>操作</th></tr></thead>
+        <tbody id="settings-tbody"></tbody>
+      </table>
+    </div>
+    <div class="tab-content" id="tab-runtime">
+      <table id="settings-table">
+        <thead><tr><th>参数名称</th><th>值</th><th>操作</th></tr></thead>
+        <tbody id="rt-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div id="bottom-bar">
+  <div id="ctrl-buttons">
+    <button id="btn-start" onclick="startSeq()">启动</button>
+    <button id="btn-stop" onclick="stopSeq()">停止</button>
+    <button id="btn-reset" onclick="resetSeq()">复位</button>
+    <button id="btn-remotelocal" onclick="toggleRemoteLocal()">远方</button>
+  </div>
+  <div id="realtime-panel">
+    <div class="rt-block"><div class="rt-label">当前状态号</div><div class="rt-value" id="rt-state">--</div></div>
+    <div class="rt-block"><div class="rt-label">已运行(ms)</div><div class="rt-value" id="rt-elapsed">0</div></div>
+    <div class="rt-block"><div class="rt-label">剩余(ms)</div><div class="rt-value" id="rt-remaining">0</div></div>
+    <div class="rt-block"><div class="rt-label">Ua(V)</div><div class="rt-value" id="rt-ua">0</div></div>
+    <div class="rt-block"><div class="rt-label">Ub(V)</div><div class="rt-value" id="rt-ub">0</div></div>
+    <div class="rt-block"><div class="rt-label">Uc(V)</div><div class="rt-value" id="rt-uc">0</div></div>
+    <div class="rt-block"><div class="rt-label">Ia(A)</div><div class="rt-value" id="rt-ia">0</div></div>
+    <div class="rt-block"><div class="rt-label">Ib(A)</div><div class="rt-value" id="rt-ib">0</div></div>
+    <div class="rt-block"><div class="rt-label">Ic(A)</div><div class="rt-value" id="rt-ic">0</div></div>
+    <div class="rt-block"><div class="rt-label">3U0(V)</div><div class="rt-value" id="rt-u0">0</div></div>
+    <div class="rt-block"><div class="rt-label">3I0(A)</div><div class="rt-value" id="rt-i0">0</div></div>
+    <div id="yx-status"></div>
+  </div>
+</div>
+<script>
+let states=[]; let selectedRow=-1;
+function defaultTemplate(){return[{name:'正常运行',duration:3000,trigger:'time',type:'常态',analog:{ua:57.7,ub:57.7,uc:57.7,ia:1,ib:1,ic:1,u0:0,i0:0,freq:50}},{name:'A相过流故障',duration:5000,trigger:'time',type:'故障',analog:{ua:20,ub:57.7,uc:57.7,ia:20,ib:1,ic:1,u0:0,i0:0,freq:50}},{name:'故障切除',duration:2000,trigger:'time',type:'跳闸后',analog:{ua:0,ub:0,uc:0,ia:0,ib:0,ic:0,u0:0,i0:0,freq:50}},{name:'重合于故障',duration:5000,trigger:'time',type:'后加速',analog:{ua:20,ub:57.7,uc:57.7,ia:25,ib:1,ic:1,u0:0,i0:0,freq:50}}];}
+function newSequence(){states=[{name:'新状态',duration:2000,trigger:'time',type:'常态',analog:{ua:57.7,ub:57.7,uc:57.7,ia:0,ib:0,ic:0,u0:0,i0:0,freq:50}}];selectedRow=-1;renderTable();}
+function loadTemplate(){const fi=document.createElement('input');fi.type='file';fi.accept='.json';fi.onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const cfg=JSON.parse(ev.target.result);if(cfg.states){states=cfg.states;selectedRow=-1;renderTable();pushStates();}if(cfg.settings){const settings=cfg.settings;fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings})}).then(()=>loadSettings());}alert('配置已加载');}catch(err){alert('配置文件格式错误');}};reader.readAsText(file);};fi.click();}
+function saveConfig(){pushStates();const settings=[];document.querySelectorAll('#settings-tbody input').forEach(inp=>{settings.push({ioa:parseInt(inp.dataset.ioa),value:inp.type==='checkbox'?inp.checked:parseFloat(inp.value)});});const saveStates=states.map(s=>s.trigger==='flip'?{...s,duration:0}:s);const cfg={states:saveStates,settings:settings};const blob=new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ftu_config.json';a.click();}
+function renderTable(){const tbody=document.getElementById('state-tbody');tbody.innerHTML='';states.forEach((s,i)=>{const tr=document.createElement('tr');if(i===selectedRow)tr.className='selected';tr.innerHTML='<td>'+(i+1)+'</td><td>'+s.name+'</td><td>'+s.duration+'</td><td>'+(s.trigger==='manual'?'手动':(s.trigger==='flip'?'翻转':'时间'))+'</td><td>'+(s.type||'')+'</td>';tr.onclick=()=>selectRow(i);tbody.appendChild(tr);});document.getElementById('start-index').innerHTML=states.map((_,i)=>'<option value="'+i+'">第'+(i+1)+'个状态</option>').join('');document.getElementById('total-duration').textContent=states.reduce((a,s)=>a+s.duration,0)+' ms';}
+function onTriggerChange(){const v=document.querySelector('input[name=trig]:checked').value;document.getElementById('dur-row').style.display=(v==='manual'||v==='flip')?'none':'flex';document.getElementById('btn-next-manual').style.display=v==='manual'?'inline-block':'none';if(!_loading&&(v==='flip'||v==='manual')){document.getElementById('state-dur').value=0;}autoSaveToRow();}
+let _loading=false;let _lastFlip='';function selectRow(i){_loading=true;selectedRow=i;const s=states[i];document.getElementById('state-name').value=s.name;document.getElementById('state-dur').value=s.duration;document.querySelector('input[name=trig][value="'+s.trigger+'"]').checked=true;document.getElementById('ua').value=s.analog.ua;document.getElementById('ub').value=s.analog.ub;document.getElementById('uc').value=s.analog.uc;document.getElementById('ia').value=s.analog.ia;document.getElementById('ib').value=s.analog.ib;document.getElementById('ic').value=s.analog.ic;document.getElementById('u0').value=s.analog.u0;document.getElementById('i0').value=s.analog.i0;document.getElementById('ua_ph').value=s.analog.ua_ph||0;document.getElementById('ub_ph').value=s.analog.ub_ph||-120;document.getElementById('uc_ph').value=s.analog.uc_ph||120;document.getElementById('ua_f').value=s.analog.freq||50;renderTable();_loading=false;onTriggerChange();document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));document.querySelector('.tab[data-tab=analog]').classList.add('active');document.getElementById('tab-analog').classList.add('active');document.getElementById('btn-apply-settings').style.display='none';document.getElementById('btn-load-settings').style.display='none';document.getElementById('btn-apply-rt').style.display='none';document.getElementById('btn-load-rt').style.display='none';}
+function autoSaveToRow(){if(_loading||selectedRow<0)return;const s=states[selectedRow];s.name=document.getElementById('state-name').value;s.duration=parseInt(document.getElementById('state-dur').value)||0;s.trigger=document.querySelector('input[name=trig]:checked').value;s.analog={ua:parseFloat(document.getElementById('ua').value)||0,ub:parseFloat(document.getElementById('ub').value)||0,uc:parseFloat(document.getElementById('uc').value)||0,ua_ph:parseFloat(document.getElementById('ua_ph').value)||0,ub_ph:parseFloat(document.getElementById('ub_ph').value)||-120,uc_ph:parseFloat(document.getElementById('uc_ph').value)||120,ia:parseFloat(document.getElementById('ia').value)||0,ib:parseFloat(document.getElementById('ib').value)||0,ic:parseFloat(document.getElementById('ic').value)||0,u0:parseFloat(document.getElementById('u0').value)||0,i0:parseFloat(document.getElementById('i0').value)||0,freq:parseFloat(document.getElementById('ua_f').value)||50};renderTable();pushStates();}
+function addRow(){states.push({name:'新状态',duration:2000,trigger:'time',type:'常态',analog:{ua:57.7,ub:57.7,uc:57.7,ia:0,ib:0,ic:0,u0:0,i0:0,freq:50}});selectedRow=states.length-1;selectRow(selectedRow);}
+function delRow(){if(selectedRow>=0&&states.length>1){states.splice(selectedRow,1);selectedRow=-1;renderTable();}}
+function moveUp(){if(selectedRow>0){[states[selectedRow-1],states[selectedRow]]=[states[selectedRow],states[selectedRow-1]];selectedRow--;selectRow(selectedRow);}}
+function moveDown(){if(selectedRow>=0&&selectedRow<states.length-1){[states[selectedRow+1],states[selectedRow]]=[states[selectedRow],states[selectedRow+1]];selectedRow++;selectRow(selectedRow);}}
+document.querySelectorAll('#analog-table input,#state-name,#state-dur').forEach(inp=>{inp.addEventListener('change',autoSaveToRow);});
+function pushStates(){fetch('/api/states',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({states,loop_count:parseInt(document.getElementById('loop-count').value)||1,start_index:parseInt(document.getElementById('start-index').value)||0})});}
+function startSeq(){pushStates();fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'start'})});}
+function stopSeq(){fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'stop'})});}
+function stepSeq(){fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'step'})});}
+function toggleRemoteLocal(){fetch('/api/remotelocal',{method:'POST'}).then(r=>r.json()).then(d=>{document.getElementById('btn-remotelocal').textContent=d.remote?'远方':'就地';const b=document.getElementById('btn-remotelocal');if(d.remote){b.style.background='';}else{b.style.background='#e65100';}});}
+function resetSeq(){fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'reset'})});loadSettings();}
+const SETTING_DESC={OC_I_EN:'过流I段出口投退',OC_I_VAL:'过流I段定值(A)',OC_I_TIME:'过流I段时间(s)',OC_II_EN:'过流II段出口投退',OC_II_VAL:'过流II段定值(A)',OC_II_TIME:'过流II段时间(s)',OC_III_EN:'过流III段出口投退',OC_III_VAL:'过流III段定值(A)',OC_III_TIME:'过流III段时间(s)',OC0_I_EN:'零序过流I段出口投退',OC0_I_VAL:'零序过流I段定值(A)',OC0_I_TIME:'零序过流I段时间(s)',OC0_II_EN:'零序过流II段出口投退',OC0_II_VAL:'零序过流II段定值(A)',OC0_II_TIME:'零序过流II段时间(s)',RECL_EN:'重合闸投退',RECL_TIME:'重合闸时间(s)',POST_EN:'后加速投退',POST_VAL:'后加速电流定值(A)',POST_TIME:'后加速时间(s)'};
+async function loadSettings(){const r=await fetch('/api/status');const d=await r.json();const tbody=document.getElementById('settings-tbody');tbody.innerHTML='';d.settings.forEach(s=>{const tr=document.createElement('tr');const desc=SETTING_DESC[s.key]||s.desc;if(s.dtype==='Boolean'){tr.innerHTML='<td>'+desc+'</td><td><input type="checkbox" data-ioa="'+s.ioa+'" '+(s.value?'checked':'')+'></td><td><button onclick="applySettingRow('+s.ioa+')">下发</button></td>';}else{tr.innerHTML='<td>'+desc+'</td><td><input type="number" data-ioa="'+s.ioa+'" value="'+s.value+'" step="0.1"></td><td><button onclick="applySettingRow('+s.ioa+')">下发</button></td>';}tbody.appendChild(tr);});}
+function applySettingRow(ioa){const inp=document.querySelector('input[data-ioa="'+ioa+'"]');const val=inp.type==='checkbox'?inp.checked:parseFloat(inp.value);fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:[{ioa,value:val}]})});}
+const RT_PARAMS=[[32800,'电流死区'],[32801,'交流电压死区'],[32826,'交流电流零漂'],[32827,'交流电压零漂']];
+function loadRuntime(){fetch('/api/status').then(r=>r.json()).then(d=>{const tbody=document.getElementById('rt-tbody');tbody.innerHTML='';RT_PARAMS.forEach(([ioa,desc])=>{const v=d.runtime?d.runtime[ioa]:0.02;const tr=document.createElement('tr');tr.innerHTML='<td>'+desc+'</td><td><input type="number" step="0.001" data-ioa="'+ioa+'" value="'+v+'"></td><td><button onclick="applyRtRow('+ioa+')">下发</button></td>';tbody.appendChild(tr);});});}
+function applyRuntimeAll(){const s=[];document.querySelectorAll('#rt-tbody input').forEach(i=>{s.push({ioa:parseInt(i.dataset.ioa),value:parseFloat(i.value)});});fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:s})});alert('运行参数已下装');}
+function applyRtRow(ioa){const el=document.querySelector('#rt-tbody input[data-ioa="'+ioa+'"]');fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:[{ioa:ioa,value:parseFloat(el.value)}]})});}
+function applySettings(){const settings=[];document.querySelectorAll('#settings-tbody input').forEach(inp=>{settings.push({ioa:parseInt(inp.dataset.ioa),value:inp.type==='checkbox'?inp.checked:parseFloat(inp.value)});});fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings})});alert('定值已下装');}
+document.querySelectorAll('.tab').forEach(t=>{t.onclick=()=>{const tab=t.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('tab-'+tab).classList.add('active');document.getElementById('btn-apply-settings').style.display=tab==='settings'?'inline-block':'none';document.getElementById('btn-load-settings').style.display=tab==='settings'?'inline-block':'none';document.getElementById('btn-apply-rt').style.display=tab==='runtime'?'inline-block':'none';document.getElementById('btn-load-rt').style.display=tab==='runtime'?'inline-block':'none';};});
+const YX_LABEL={REMOTE:'远方',SW_CLOSED:'合位',SW_OPENED:'分位',PROT_TRIP:'保护跳闸',SHORT_FAULT:'短路总',OC_I_A:'过流I_A',OC_I_B:'过流I_B',OC_I_C:'过流I_C',OC_II_A:'过流II_A',OC_II_B:'过流II_B',OC_II_C:'过流II_C',OC_III_A:'过流III_A',OC_III_B:'过流III_B',OC_III_C:'过流III_C',GROUND_FAULT:'接地总',OC0_I:'零序I',OC0_II:'零序II',RECLOSER:'重合闸',POST_ACCEL:'后加速',SMALL_GROUND:'小接地'};
+async function pollRealtime(){try{const r=await fetch('/api/realtime');const d=await r.json();document.getElementById('rt-state').textContent=d.current_index||'--';document.getElementById('rt-elapsed').textContent=d.elapsed_ms;document.getElementById('rt-remaining').textContent=d.remaining_ms;document.getElementById('rt-ua').textContent=d.analog.ua.toFixed(1);document.getElementById('rt-ub').textContent=d.analog.ub.toFixed(1);document.getElementById('rt-uc').textContent=d.analog.uc.toFixed(1);document.getElementById('rt-ia').textContent=d.analog.ia.toFixed(2);document.getElementById('rt-ib').textContent=d.analog.ib.toFixed(2);document.getElementById('rt-ic').textContent=d.analog.ic.toFixed(2);document.getElementById('rt-u0').textContent=d.analog.u0.toFixed(1);document.getElementById('rt-i0').textContent=d.analog.i0.toFixed(2);document.getElementById('run-state').textContent=d.running?'运行中':'就绪';document.querySelectorAll('#state-tbody tr').forEach((tr,i)=>{tr.classList.toggle('active',(i+1)===d.current_index);});
+    if(d.last_completed&&_lastFlip!==d.last_completed.join(',')){_lastFlip=d.last_completed.join(',');states[d.last_completed[0]].duration=d.last_completed[1];renderTable();}if(d.running && d.current_index>0){const fi=d.current_index-1;if(fi!==selectedRow){selectRow(fi);}}let html='';for(const[k,v]of Object.entries(d.yx)){html+='<span class="yx-chip '+(v?'on':'')+'">'+(YX_LABEL[k]||k)+'</span>';}document.getElementById('yx-status').innerHTML=html;}catch(e){}}
+states=defaultTemplate();renderTable();loadSettings();loadRuntime();pushStates();setInterval(pollRealtime,200);
+</script>
+</body>
+</html>
